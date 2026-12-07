@@ -20,6 +20,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
 	"github.com/ygelfand/libcountertop/pkg/network/advertise"
 	"github.com/ygelfand/libcountertop/pkg/runtime/payload"
+	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	"github.com/ygelfand/libcountertop/pkg/runtime/service"
 	setting "github.com/ygelfand/libcountertop/pkg/settings"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
@@ -338,6 +339,8 @@ type screening struct {
 	output  playback.Output
 	video   *video
 	code    func()
+	remote  remote
+	reached *sound
 }
 
 func (s *screening) showCode(code string) {
@@ -420,6 +423,7 @@ func (s *screening) handle(ctx context.Context, m message) {
 		}
 		slog.Info("airplay audio", "client", s.client, "mode", snd.mode, "latency", snd.latency)
 		s.play(snd)
+		s.reach(ctx)
 	case msgAudio:
 		a, err := audioOf(m.payload)
 		if err != nil {
@@ -450,6 +454,30 @@ func (s *screening) handle(ctx context.Context, m message) {
 		if on, err := rateOf(m.payload); err == nil {
 			s.muted(on)
 		}
+	case msgMetadata:
+		t := trackOf(m.payload)
+		s.told(func(snd *sound) { snd.titled(t) })
+	case msgCoverart:
+		art := m.payload
+		s.told(func(snd *sound) { snd.drawn(art) })
+	case msgProgress:
+		p, err := progressOf(m.payload)
+		if err != nil {
+			slog.Warn("airplay progress dropped", "err", err)
+			return
+		}
+		at := time.Now()
+		s.told(func(snd *sound) { snd.placed(p, at) })
+	case msgRemote:
+		r, err := remoteOf(m.payload)
+		if err != nil {
+			slog.Warn("airplay remote dropped", "err", err)
+			return
+		}
+		s.mu.Lock()
+		s.remote = r
+		s.mu.Unlock()
+		s.reach(ctx)
 	case msgPin:
 		s.showCode(string(m.payload))
 	case msgPaired:
@@ -474,6 +502,48 @@ func (s *screening) hear(a audio) {
 	if playing != nil {
 		playing.hear(a)
 	}
+}
+
+func (s *screening) reach(ctx context.Context) {
+	s.mu.Lock()
+	r := s.remote
+	snd, ok := s.playing.(*sound)
+	if r.id == "" || !ok || s.reached == snd {
+		s.mu.Unlock()
+		return
+	}
+	s.reached = snd
+	s.mu.Unlock()
+	safe.Go("airplay dacp find", func() {
+		c, err := r.find(ctx)
+		if err != nil {
+			slog.Info("airplay sender takes no remote commands", "client", s.client, "err", err)
+			s.mu.Lock()
+			if s.reached == snd {
+				s.reached = nil
+			}
+			s.mu.Unlock()
+			return
+		}
+		slog.Info("airplay remote found", "client", s.client, "addr", c.addr)
+		s.told(func(playing *sound) {
+			if playing == snd {
+				playing.controlled(c)
+			}
+		})
+	})
+}
+
+func (s *screening) told(update func(*sound)) {
+	s.mu.Lock()
+	snd, ok := s.playing.(*sound)
+	out := s.output
+	s.mu.Unlock()
+	if !ok {
+		return
+	}
+	update(snd)
+	out.Changed(snd)
 }
 
 func (s *screening) begin(size mirroring) {

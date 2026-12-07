@@ -379,6 +379,17 @@ func (o *Output) Changed(src playback.Source) {
 
 	shown := src.Showing()
 
+	if a, ok := src.(playback.Artwork); ok {
+		if raw := a.Artwork(); len(raw) > 0 {
+			pic := pictureOf(raw)
+			o.mu.Lock()
+			if o.cur == p && pic.id != p.art.id && pic.decodes() {
+				p.art = pic
+			}
+			o.mu.Unlock()
+		}
+	}
+
 	o.mu.Lock()
 	fetchArt := shown.Art != "" && shown.Art != p.artURL
 	if fetchArt {

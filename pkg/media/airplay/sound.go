@@ -3,6 +3,7 @@ package airplay
 import (
 	"context"
 	"io"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/audio/resample"
 	"github.com/ygelfand/libcountertop/pkg/media/nowplaying"
 	"github.com/ygelfand/libcountertop/pkg/media/playback"
+	"github.com/ygelfand/libcountertop/pkg/runtime/safe"
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 )
 
@@ -24,6 +26,8 @@ const (
 var (
 	_ playback.Source    = (*sound)(nil)
 	_ playback.ReadAhead = (*sound)(nil)
+	_ playback.Placer    = (*sound)(nil)
+	_ playback.Artwork   = (*sound)(nil)
 )
 
 type sound struct {
@@ -45,6 +49,12 @@ type sound struct {
 	heard    time.Time
 	from     int
 	convert  *resample.Rational
+
+	now        track
+	art        []byte
+	progress   progress
+	progressed time.Time
+	control    *controller
 }
 
 type chunk struct {
@@ -160,19 +170,91 @@ func (s *sound) Start() time.Duration { return 0 }
 
 func (s *sound) ReadAhead() time.Duration { return readAhead }
 
+func (s *sound) titled(t track) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.now = t
+}
+
+func (s *sound) drawn(art []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.art = art
+}
+
+func (s *sound) placed(p progress, at time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.progress, s.progressed = p, at
+}
+
 func (s *sound) Showing() playback.Showing {
-	return playback.Showing{Title: s.client, NoPause: true}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	title := s.now.title
+	if title == "" {
+		title = s.client
+	}
+	controlled := s.control != nil
+	return playback.Showing{
+		Title:       title,
+		Artist:      s.now.artist,
+		Album:       s.now.album,
+		Length:      s.progress.length,
+		HasNext:     controlled,
+		HasPrevious: controlled,
+		NoPause:     !controlled,
+	}
+}
+
+func (s *sound) controlled(c *controller) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.control = c
+}
+
+func (s *sound) command(name string) {
+	s.mu.Lock()
+	c := s.control
+	s.mu.Unlock()
+	if c == nil {
+		return
+	}
+	safe.Go("airplay dacp", func() {
+		if err := c.send(context.Background(), name); err != nil {
+			slog.Warn("airplay remote command failed", "client", s.client, "command", name, "err", err)
+		}
+	})
+}
+
+func (s *sound) Artwork() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.art
+}
+
+func (s *sound) Place() (time.Duration, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.progressed.IsZero() {
+		return 0, false
+	}
+	at := s.progress.at + time.Since(s.progressed)
+	if s.progress.length > 0 {
+		at = min(at, s.progress.length)
+	}
+	return at, true
 }
 
 func (s *sound) Label() string { return "AirPlay" }
 
 func (s *sound) Brand() nowplaying.Brand { return nowplaying.AirPlay }
 
-func (s *sound) Play()     {}
-func (s *sound) Pause()    {}
+func (s *sound) Play()     { s.command("playpause") }
+func (s *sound) Pause()    { s.command("playpause") }
 func (s *sound) Stop()     { s.disconnect() }
-func (s *sound) Next()     {}
-func (s *sound) Previous() {}
+func (s *sound) Next()     { s.command("nextitem") }
+func (s *sound) Previous() { s.command("previtem") }
 
 func remix(pcm []int16, from, to int) []int16 {
 	if from == to {
