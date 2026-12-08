@@ -53,6 +53,24 @@ func TestAChunkLandsOnTheFrameItsTimestampAsksFor(t *testing.T) {
 	}
 }
 
+func TestANewStreamAfterADayHoldsOnlyItsOwnAudio(t *testing.T) {
+	o := anchored(t)
+	o.write(microsFor(0), tone(4800, 900))
+	o.reset()
+
+	const day = 1<<63 + 7469580288
+	o.Render(day, frames(10))
+	o.anchored, o.frame, o.at, o.played = true, day+31256, 0, day+31256
+	o.write(microsFor(0), tone(10, 400))
+
+	if got := o.queue.frames(); got != 10 {
+		t.Fatalf("the queue holds %d frames after one 10-frame chunk", got)
+	}
+	if got := rendered(o, day+31256, 10)[0]; got != 400 {
+		t.Errorf("the new stream's first frame = %d, want 400", got)
+	}
+}
+
 func TestOrderOfArrivalDoesNotMoveAudio(t *testing.T) {
 	o := anchored(t)
 	o.write(microsFor(480), tone(10, 700))

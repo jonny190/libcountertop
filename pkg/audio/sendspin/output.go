@@ -123,12 +123,16 @@ func (o *Output) write(at int64, samples []int16) {
 		o.base = frame
 	}
 	if frame < o.base {
-		if int(o.base-frame) > o.queue.room() {
+		if o.base-frame > uint64(o.queue.room()) {
 			o.dropped.Add(1)
 			return
 		}
 		o.queue.lead(int(o.base - frame))
 		o.base = frame
+	}
+	if frame-o.base >= uint64(o.queue.capacity()) {
+		o.dropped.Add(1)
+		return
 	}
 
 	if o.queue.put(int(frame-o.base), samples) < len(samples)/Channels {
@@ -161,7 +165,7 @@ func (o *Output) Render(from uint64, buf []int16) {
 	}
 
 	if from > o.base {
-		o.queue.drop(int(from - o.base))
+		o.queue.drop(int(min(from-o.base, uint64(o.queue.frames()))))
 		o.base = from
 	}
 
@@ -197,7 +201,7 @@ func (o *Output) correct(from uint64) {
 		slog.Debug("sendspin correction", "off_ms", int64(off)*1000/Rate,
 			"drift_ms", int64(o.drift)*1000/Rate, "from", from, "want", want,
 			"anchor_frame", o.frame, "corrected", o.corrected,
-			"queued_ms", o.queue.frames()*1000/Rate)
+			"queued_ms", int64(o.queue.frames())*1000/Rate)
 	}
 
 	if off > maxSnap || off < -maxSnap {
@@ -260,7 +264,7 @@ func (o *Output) misses() (late, dropped int64) { return o.late.Load(), o.droppe
 func (o *Output) queuedMs() int {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	return o.queue.frames() * 1000 / Rate
+	return int(int64(o.queue.frames()) * 1000 / Rate)
 }
 
 func (o *Output) setVolume(level int) {
