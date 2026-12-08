@@ -56,7 +56,11 @@ func (r remote) find(ctx context.Context) (*controller, error) {
 				return nil, fmt.Errorf("airplay: no DACP server for %s", r.id)
 			}
 			if addr := entryAddress(e); addr != "" {
-				return &controller{active: r.active, addr: addr, client: fetch.Client(dacpSend)}, nil
+				return &controller{
+					active: r.active,
+					addr:   addr,
+					client: fetch.Client(dacpSend),
+				}, nil
 			}
 		}
 	}
@@ -77,7 +81,12 @@ func entryAddress(e *zeroconf.ServiceEntry) string {
 }
 
 func (c *controller) send(ctx context.Context, command string) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+c.addr+"/ctrl-int/1/"+command, nil)
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		"http://"+c.addr+"/ctrl-int/1/"+command,
+		nil,
+	)
 	if err != nil {
 		return err
 	}

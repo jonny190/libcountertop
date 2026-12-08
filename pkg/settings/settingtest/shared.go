@@ -205,6 +205,8 @@ var Shared = Coverage{
 		"Bluetooth.Proxy":           "bluetooth.proxy",
 		"Bluetooth.Speaker":         "bluetooth.speaker",
 		"Bluetooth.Scan":            "bluetooth.scan",
+		"Bluetooth.AlsoHere":        "bluetooth.also_here",
+		"Bluetooth.MediaOnly":       "bluetooth.media_only",
 		"API.Adopted":               "access.adopted",
 		"RTSP.Enabled":              "rtsp.enabled",
 		"RTSP.Audio":                "rtsp.audio",

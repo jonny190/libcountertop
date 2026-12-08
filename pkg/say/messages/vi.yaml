@@ -337,7 +337,36 @@ bluetooth:
   connected_sources: Thiết bị đã kết nối
   group:
     bluetooth: Bluetooth
+  out:
+    also_here: Cũng phát ở đây
+    autoconnect: Tự động kết nối
+    connect: Kết nối
+    connected: Đã kết nối
+    connecting: Đang kết nối
+    decibels: '{{.N}} dB'
+    delay: Độ trễ
+    disconnect: Ngắt kết nối
+    in_room: Trong phòng này
+    offset: Điều chỉnh độ trễ
+    media_only: Chỉ đa phương tiện
+    milliseconds: '{{.N}} ms'
+    unreported: Không báo
+    forget: Quên
+    level: Mức âm lượng
+    off: Chưa kết nối
+    failed: Tìm kiếm thất bại
+    nearby: Ở gần
+    none: Không tìm thấy tai nghe hoặc loa
+    playing: Đang phát
+    scan: Tìm lại
+    scanning: Đang tìm tai nghe và loa…
   setting:
+    also_here:
+      _: Cũng phát ở đây
+      help: Cũng phát trên thiết bị này trong khi loa hoặc tai nghe Bluetooth đang phát
+    media_only:
+      _: Bluetooth chỉ đa phương tiện
+      help: Chỉ gửi nhạc và video tới loa Bluetooth; cảnh báo và giọng nói vẫn ở thiết bị này
     proxy:
       _: Proxy Bluetooth
       help: Chuyển tiếp các thiết bị Bluetooth gần đó tới Home Assistant như một proxy Bluetooth ESPHome
@@ -1116,6 +1145,9 @@ features:
   mealie:
     _: Mealie
     hint: Công thức và chế độ nấu ăn
+  output:
+    _: Tai nghe và loa Bluetooth
+    hint: Phát âm thanh của thiết bị này trên đó
   plex:
     _: Plex
     hint: Đăng nhập, hồ sơ và máy chủ

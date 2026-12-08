@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	version    = 8
+	version    = 9
 	maxPayload = 4 << 20
 
 	msgReady      = 'R'
@@ -37,6 +37,7 @@ const (
 	msgCoverart   = 'G'
 	msgProgress   = 'H'
 	msgRemote     = 'J'
+	msgFlush      = 'F'
 
 	codecH264 = 1
 	codecH265 = 2

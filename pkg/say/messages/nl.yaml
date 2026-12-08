@@ -337,7 +337,36 @@ bluetooth:
   connected_sources: Verbonden apparaten
   group:
     bluetooth: Bluetooth
+  out:
+    also_here: Ook hier afspelen
+    autoconnect: Automatisch verbinden
+    connect: Verbinden
+    connected: Verbonden
+    connecting: Bezig met verbinden
+    decibels: '{{.N}} dB'
+    delay: Vertraging
+    disconnect: Verbinding verbreken
+    in_room: In deze kamer
+    offset: Vertragingscorrectie
+    media_only: Alleen media
+    milliseconds: '{{.N}} ms'
+    unreported: Niet gemeld
+    forget: Vergeten
+    level: Niveau
+    off: Niet verbonden
+    failed: Zoeken mislukt
+    nearby: In de buurt
+    none: Geen koptelefoons of speakers gevonden
+    playing: Speelt af
+    scan: Opnieuw zoeken
+    scanning: Zoeken naar koptelefoons en speakers…
   setting:
+    also_here:
+      _: Ook hier afspelen
+      help: Speelt ook op dit apparaat terwijl Bluetooth-speakers of koptelefoons spelen
+    media_only:
+      _: Bluetooth alleen media
+      help: Stuurt alleen muziek en video naar Bluetooth-speakers; meldingen en spraak blijven op dit apparaat
     proxy:
       _: Bluetooth-proxy
       help: Stuurt Bluetooth-apparaten in de buurt door naar Home Assistant als ESPHome-Bluetooth-proxy
@@ -1116,6 +1145,9 @@ features:
   mealie:
     _: Mealie
     hint: Recepten en kookmodus
+  output:
+    _: Bluetooth-koptelefoons en -speakers
+    hint: Speel het geluid van dit apparaat erop af
   plex:
     _: Plex
     hint: Inloggen, profiel en server

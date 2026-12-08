@@ -52,7 +52,7 @@ type Options struct {
 	Video     func() playback.Target
 	Volume    Volume
 	OpenPorts func()
-	Latency   func() time.Duration
+	Lead      func() time.Duration
 	Rate      int
 	Channels  int
 }
@@ -418,10 +418,10 @@ func (s *screening) handle(ctx context.Context, m message) {
 			s.r.opts.Settings.Read().Audio,
 			s.disconnect,
 		)
-		if s.r.opts.Latency != nil && snd.mode.Synced() {
-			snd.latency = s.r.opts.Latency()
+		if snd.mode.Synced() {
+			snd.lead = s.r.opts.Lead
 		}
-		slog.Info("airplay audio", "client", s.client, "mode", snd.mode, "latency", snd.latency)
+		slog.Info("airplay audio", "client", s.client, "mode", snd.mode, "lead", snd.ahead())
 		s.play(snd)
 		s.reach(ctx)
 	case msgAudio:
@@ -478,6 +478,8 @@ func (s *screening) handle(ctx context.Context, m message) {
 		s.remote = r
 		s.mu.Unlock()
 		s.reach(ctx)
+	case msgFlush:
+		s.flushed()
 	case msgPin:
 		s.showCode(string(m.payload))
 	case msgPaired:
@@ -497,11 +499,27 @@ func (s *screening) handle(ctx context.Context, m message) {
 
 func (s *screening) hear(a audio) {
 	s.mu.Lock()
-	playing := s.playing
+	playing, out := s.playing, s.output
 	s.mu.Unlock()
-	if playing != nil {
-		playing.hear(a)
+	if playing == nil {
+		return
 	}
+	if snd, ok := playing.(*sound); ok && snd.wake(time.Now()) {
+		out.Resume(snd)
+	}
+	playing.hear(a)
+}
+
+func (s *screening) flushed() {
+	s.mu.Lock()
+	snd, ok := s.playing.(*sound)
+	out := s.output
+	s.mu.Unlock()
+	if !ok {
+		return
+	}
+	snd.halt(time.Now())
+	out.Pause(snd)
 }
 
 func (s *screening) reach(ctx context.Context) {

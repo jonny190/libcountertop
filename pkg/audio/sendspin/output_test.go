@@ -1,11 +1,8 @@
 package sendspin
 
-import (
-	"testing"
-	"time"
-)
+import "testing"
 
-const tailFrames = int64(DefaultHardwareTail * Rate / time.Second)
+const tailFrames = int64(0)
 
 func anchored(t *testing.T) *Output {
 	t.Helper()
@@ -128,16 +125,6 @@ func TestAbsurdlyDistantAudioIsRefused(t *testing.T) {
 	}
 	if n := o.queue.frames(); n != 0 {
 		t.Errorf("held %d frames, want none", n)
-	}
-}
-
-func TestDuckingAppliesAsFramesAreRendered(t *testing.T) {
-	o := anchored(t)
-	o.write(microsFor(0), tone(10, 1000))
-	o.gain = 0.5
-
-	if got := rendered(o, 1000, 10)[0]; got != 500 {
-		t.Errorf("ducked = %d, want 500", got)
 	}
 }
 

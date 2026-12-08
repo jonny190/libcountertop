@@ -159,6 +159,35 @@ type output struct {
 	width, height   int
 	restarts        int
 	changed         int
+	paused, resumed int
+}
+
+func (o *output) Pause(playback.Source)  { o.paused++ }
+func (o *output) Resume(playback.Source) { o.resumed++ }
+
+func TestAFlushPausesThePlayerAndAudioBringsItBack(t *testing.T) {
+	s, out, _ := screeningRig(t)
+	snd := newSound("mac", 48000, 2, schema.AirPlayInstant, func() {})
+	s.playing, s.output = snd, out
+	snd.placed(progress{at: 10 * time.Second, length: time.Minute}, time.Now())
+
+	s.handle(context.Background(), message{kind: msgFlush})
+	if out.paused != 1 {
+		t.Fatalf("a flush paused the player %d times", out.paused)
+	}
+	frozen, _ := snd.Place()
+	time.Sleep(30 * time.Millisecond)
+	if later, _ := snd.Place(); later != frozen {
+		t.Errorf("the position moved from %v to %v while paused", frozen, later)
+	}
+
+	s.handle(context.Background(), audioMessage(0))
+	if out.resumed != 1 {
+		t.Errorf("audio after a flush resumed the player %d times", out.resumed)
+	}
+	if again, _ := snd.Place(); again < frozen || again > frozen+10*time.Millisecond {
+		t.Errorf("resumed at %v, want about %v", again, frozen)
+	}
 }
 
 func (o *output) Play(src playback.Source)    { o.played = append(o.played, src) }
@@ -325,16 +354,17 @@ func audioMessage(due time.Duration) message {
 func TestSyncedAudioWaitsForItsTime(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
-		mode    schema.AirPlayAudioMode
-		latency time.Duration
-		want    int
+		mode schema.AirPlayAudioMode
+		lead time.Duration
+		want int
 	}{
 		{schema.AirPlaySynced, 0, 0},
+		{schema.AirPlaySynced, 250 * time.Millisecond, 0},
 		{schema.AirPlaySynced, time.Second, 4},
 		{schema.AirPlayInstant, 0, 4},
 	} {
 		s := newSound("mac", 48000, 2, tc.mode, func() {})
-		s.latency = tc.latency
+		s.lead = func() time.Duration { return tc.lead }
 		a, err := audioOf(audioMessage(time.Second).payload)
 		if err != nil {
 			t.Fatal(err)
@@ -342,7 +372,7 @@ func TestSyncedAudioWaitsForItsTime(t *testing.T) {
 		s.hear(a)
 		pcm := make([]int16, 8)
 		if n, err := s.Read(ctx, pcm); err != nil || n != tc.want {
-			t.Errorf("%s %v: Read = %d (%v), want %d", tc.mode, tc.latency, n, err, tc.want)
+			t.Errorf("%s %v: Read = %d (%v), want %d", tc.mode, tc.lead, n, err, tc.want)
 		}
 	}
 }
@@ -630,7 +660,12 @@ func TestAudioShowsWhatTheSenderDescribes(t *testing.T) {
 	snd := out.played[0].(*sound)
 	shown := snd.Showing()
 	if shown.Title != "Song" || shown.Artist != "Band" || shown.Album != "Record" {
-		t.Errorf("shown %q by %q on %q, want Song by Band on Record", shown.Title, shown.Artist, shown.Album)
+		t.Errorf(
+			"shown %q by %q on %q, want Song by Band on Record",
+			shown.Title,
+			shown.Artist,
+			shown.Album,
+		)
 	}
 	if shown.Length != 200*time.Second {
 		t.Errorf("length %v, want 200s", shown.Length)
@@ -716,7 +751,12 @@ func TestAControlledSoundOffersItsButtonsAndSendsThem(t *testing.T) {
 		select {
 		case r := <-got:
 			if r.URL.Path != c.path || r.Header.Get("Active-Remote") != "1234567890" {
-				t.Errorf("sent %s with Active-Remote %q, want %s", r.URL.Path, r.Header.Get("Active-Remote"), c.path)
+				t.Errorf(
+					"sent %s with Active-Remote %q, want %s",
+					r.URL.Path,
+					r.Header.Get("Active-Remote"),
+					c.path,
+				)
 			}
 		case <-time.After(2 * time.Second):
 			t.Fatalf("nothing sent for %s", c.path)

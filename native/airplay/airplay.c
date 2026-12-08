@@ -162,7 +162,11 @@ static void video_reset(void *cls, reset_type_t t) {
 }
 static void video_pause(void *cls) { (void)cls; }
 static void video_resume(void *cls) { (void)cls; }
-static void audio_flush(void *cls) { (void)cls; aac_flush(); }
+static void audio_flush(void *cls) {
+    (void)cls;
+    aac_flush();
+    send_msg(MSG_FLUSH, NULL, 0, NULL, 0);
+}
 static void video_flush(void *cls) { (void)cls; }
 static pthread_mutex_t level_mu = PTHREAD_MUTEX_INITIALIZER;
 static float level_db = -144.0f;

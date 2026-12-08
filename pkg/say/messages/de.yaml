@@ -337,7 +337,36 @@ bluetooth:
   connected_sources: Verbundene Geräte
   group:
     bluetooth: Bluetooth
+  out:
+    also_here: Auch hier abspielen
+    autoconnect: Automatisch verbinden
+    connect: Verbinden
+    connected: Verbunden
+    connecting: Verbindet
+    decibels: '{{.N}} dB'
+    delay: Verzögerung
+    disconnect: Trennen
+    in_room: In diesem Raum
+    offset: Verzögerungsausgleich
+    media_only: Nur Medien
+    milliseconds: '{{.N}} ms'
+    unreported: Nicht gemeldet
+    forget: Entfernen
+    level: Pegel
+    off: Nicht verbunden
+    failed: Suche fehlgeschlagen
+    nearby: In der Nähe
+    none: Keine Kopfhörer oder Lautsprecher gefunden
+    playing: Spielt
+    scan: Erneut suchen
+    scanning: Suche nach Kopfhörern und Lautsprechern…
   setting:
+    also_here:
+      _: Auch hier abspielen
+      help: Spielt auch auf diesem Gerät, während Bluetooth-Lautsprecher oder Kopfhörer spielen
+    media_only:
+      _: Bluetooth nur Medien
+      help: Sendet nur Musik und Video an Bluetooth-Lautsprecher; Hinweise und Sprache bleiben auf diesem Gerät
     proxy:
       _: Bluetooth-Proxy
       help: Leitet Bluetooth-Geräte in der Nähe als ESPHome-Bluetooth-Proxy an Home Assistant weiter
@@ -1116,6 +1145,9 @@ features:
   mealie:
     _: Mealie
     hint: Rezepte und Kochmodus
+  output:
+    _: Bluetooth-Kopfhörer und -Lautsprecher
+    hint: Den Ton dieses Geräts darauf abspielen
   plex:
     _: Plex
     hint: Anmeldung, Profil und Server

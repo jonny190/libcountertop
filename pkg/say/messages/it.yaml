@@ -337,7 +337,36 @@ bluetooth:
   connected_sources: Dispositivi connessi
   group:
     bluetooth: Bluetooth
+  out:
+    also_here: Riproduci anche qui
+    autoconnect: Connetti automaticamente
+    connect: Connetti
+    connected: Connesso
+    connecting: Connessione
+    decibels: '{{.N}} dB'
+    delay: Ritardo
+    disconnect: Disconnetti
+    in_room: In questa stanza
+    offset: Regolazione del ritardo
+    media_only: Solo contenuti multimediali
+    milliseconds: '{{.N}} ms'
+    unreported: Non comunicato
+    forget: Dimentica
+    level: Livello
+    off: Non connesso
+    failed: Ricerca non riuscita
+    nearby: Nelle vicinanze
+    none: Nessuna cuffia o altoparlante trovato
+    playing: In riproduzione
+    scan: Cerca di nuovo
+    scanning: Ricerca di cuffie e altoparlanti…
   setting:
+    also_here:
+      _: Riproduci anche qui
+      help: Riproduce anche su questo dispositivo mentre suonano altoparlanti o cuffie Bluetooth
+    media_only:
+      _: Bluetooth solo contenuti multimediali
+      help: Invia agli altoparlanti Bluetooth solo musica e video; avvisi e voce restano su questo dispositivo
     proxy:
       _: Proxy Bluetooth
       help: Inoltra i dispositivi Bluetooth vicini a Home Assistant come proxy Bluetooth ESPHome
@@ -1116,6 +1145,9 @@ features:
   mealie:
     _: Mealie
     hint: Ricette e modalità cucina
+  output:
+    _: Cuffie e altoparlanti Bluetooth
+    hint: Riproduci qui l'audio di questo dispositivo
   plex:
     _: Plex
     hint: Accesso, profilo e server

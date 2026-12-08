@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-#define AIRPLAY_VERSION 8
+#define AIRPLAY_VERSION 9
 
 #define AIRPLAY_PORT 7000
 #define AIRPLAY_MIRROR_PORT 7100
@@ -34,6 +34,7 @@
 #define MSG_REMOTE 'J'
 #define MSG_REMOTE 'J'
 #define MSG_LEVEL 'B'
+#define MSG_FLUSH 'F'
 
 #define CODEC_H264 1
 #define CODEC_H265 2
