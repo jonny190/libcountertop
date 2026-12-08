@@ -55,7 +55,6 @@ import (
 	"github.com/ygelfand/libcountertop/pkg/settings/schema"
 	"github.com/ygelfand/libcountertop/pkg/settings/storage"
 	"github.com/ygelfand/libcountertop/pkg/tessera/firmwareview"
-	tesseraview "github.com/ygelfand/libcountertop/pkg/tessera/widgets"
 )
 
 //go:embed esphome.svg
@@ -184,7 +183,6 @@ type Options struct {
 	Adopted   func() bool
 	Saver     homeview.SaverMode
 	Visuals   homeview.Visuals
-	Tessera   *tesseraview.View
 	Firmware  *firmwareview.View
 	Lovelace  *lovelaceview.Feature
 	Forecast  Weather
@@ -313,7 +311,7 @@ func New(o Options) *App {
 		YouTubeTV:       o.YouTubeTVPage,
 		Shell:           o.Shell,
 		Logo:            esphomeLogo,
-		Marks:           settings.ModeMarks{Tessera: tesseraview.Mark, Native: a.logo},
+		Marks:           settings.ModeMarks{Tessera: firmwareview.Mark, Native: a.logo},
 		Saver:           o.Saver,
 		Standby:         standby(o.Firmware),
 		Visuals:         o.Visuals,
@@ -321,9 +319,6 @@ func New(o Options) *App {
 		Reload:          lovelaceReload(o.Lovelace),
 		UI:              o.UI,
 	})
-	if o.Tessera != nil {
-		a.home.Listen(o.Tessera)
-	}
 	return a
 }
 

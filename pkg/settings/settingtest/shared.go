@@ -220,8 +220,6 @@ var Shared = Coverage{
 		"Home.Tessera.Columns":      "home.tessera.columns",
 		"Home.Tessera.Rows":         "home.tessera.rows",
 		"Home.Return":               "home.tessera.home_after_idle",
-		"Home.Wide":                 "home.tessera.landscape",
-		"Home.Tall":                 "home.tessera.portrait",
 		"Home.Themed":               "home.tessera.themed",
 		"Home.Turn":                 "home.tessera.turn",
 		"Home.Bottom":               "home.tessera.bottom",
